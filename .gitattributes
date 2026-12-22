@@ -1,0 +1,4 @@
+# Giữ chuẩn LF cho shell script và Dockerfile để tránh lỗi CRLF khi build từ Windows
+*.sh text eol=lf
+Dockerfile text eol=lf
+docker/*.conf text eol=lf

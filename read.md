@@ -1,19 +1,86 @@
 # VibeMovies — Tài Liệu Hướng Dẫn Dự Án
 
-Ứng dụng Frontend xem phim trực tuyến xây dựng bằng **React 19 + TypeScript + Vite + HLS.js**, tối ưu hiệu năng tải trang, cache thông minh và tách biệt hoàn toàn cấu hình nguồn API qua biến môi trường để không lộ domain API trên Git.
+Ứng dụng Frontend xem phim trực tuyến xây dựng bằng **React 19 + TypeScript + Vite + HLS.js**, tối ưu hiệu năng tải trang, cache thông minh, đóng gói chuẩn **Docker & Docker Compose** để chạy trên mọi máy tính mà không cần cài môi trường Node.js, và tách biệt hoàn toàn cấu hình nguồn API qua biến môi trường để không lộ domain API trên Git.
 
 ---
 
-## 1. Yêu cầu môi trường
+## 1. Chạy nhanh bằng Docker Compose (Khuyến nghị — Không cần cài Node.js)
+
+Nếu máy tính chưa cài Node.js, npm hay bất kỳ môi trường lập trình nào, bạn **chỉ cần cài Docker** là có thể build và chạy trọn vẹn ứng dụng.
+
+### Yêu cầu duy nhất
+
+- **Windows / macOS**: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (đã tích hợp sẵn `docker compose`).
+- **Linux**: Docker Engine + Docker Compose plugin v2.
+
+### Bước 1: Tạo file `.env` từ file mẫu
+
+```bash
+# Windows (CMD)
+copy .env.example .env
+
+# Windows (PowerShell) / macOS / Linux
+cp .env.example .env
+```
+
+Mở file `.env` và điền thông tin nguồn API / CDN thực tế của bạn:
+
+```env
+VITE_MOVIE_API_BASE_URL=https://api.example.com
+VITE_MOVIE_IMG_CDN=https://cdn.example.com
+
+# Tùy chọn: đổi cổng nếu 8080 hoặc 5173 đang bị chiếm
+APP_PORT=8080
+DEV_PORT=5173
+```
+
+### Bước 2: Build và khởi chạy ứng dụng (Production — Nginx)
+
+```bash
+docker compose up -d --build
+```
+
+Sau khi container khởi động xong:
+- Mở ứng dụng tại: **`http://localhost:8080`** (hoặc cổng bạn đặt trong `APP_PORT`).
+- Kiểm tra sức khỏe container (healthcheck): **`http://localhost:8080/healthz`** (trả về `200 OK`).
+
+> **Điểm mạnh của kiến trúc Docker trong dự án**:
+> - **Build once, deploy everywhere**: Biến môi trường được tiêm lúc container khởi động (`docker/40-env-config.sh` → `/env-config.js`), không bao giờ bị đóng cứng vào Docker image. Khi bạn sửa file `.env`, chỉ cần chạy lại `docker compose up -d` là nhận cấu hình mới ngay mà **không cần build lại image**.
+> - **An toàn & nhẹ**: Multi-stage build (`node:22.14-alpine` → `nginxinc/nginx-unprivileged:1.27-alpine`), chạy bằng **non-root user** (`UID 101`), tắt `server_tokens`, bật nén Gzip và tối ưu cache cho static assets.
+
+### Tùy chọn: Chạy chế độ Development (Hot Reload) trong Docker
+
+Nếu bạn muốn sửa mã nguồn và xem thay đổi tức thì (HMR) mà vẫn **không cần cài Node.js trên máy**:
+
+```bash
+docker compose --profile dev up --build
+```
+
+Truy cập ứng dụng tại **`http://localhost:5173`**.
+
+### Các lệnh Docker Compose hữu ích
+
+| Nhu cầu | Lệnh |
+|---|---|
+| Xem trạng thái & healthcheck | `docker compose ps` |
+| Xem log realtime | `docker compose logs -f web` |
+| Áp dụng cấu hình `.env` mới (không cần rebuild) | `docker compose up -d` |
+| Chạy trên cổng khác tạm thời (macOS/Linux) | `APP_PORT=3000 docker compose up -d` |
+| Dừng và gỡ container | `docker compose down` |
+| Rebuild sạch khi cập nhật `package.json` (chế độ dev) | `docker compose --profile dev down -v && docker compose --profile dev up --build` |
+
+---
+
+## 2. Chạy trực tiếp trên máy (Local không dùng Docker)
+
+### Yêu cầu môi trường
 
 - **Node.js** `>= 18` (khuyến nghị Node 20 / 22 LTS)
 - **npm** `>= 9`
 
----
+### Cài đặt & Chạy local
 
-## 2. Cài đặt & Cấu hình biến môi trường (Bắt buộc)
-
-Toàn bộ địa chỉ máy chủ API và CDN ảnh **không được lưu cứng trong mã nguồn**. Khi chạy local, tạo file `.env` (file này đã được `.gitignore` chặn commit nên không bị đẩy lên Git):
+Toàn bộ địa chỉ máy chủ API và CDN ảnh **không được lưu cứng trong mã nguồn**. Tạo file `.env` (file này đã được `.gitignore` chặn commit nên không bị đẩy lên Git):
 
 ```bash
 # 1. Cài đặt dependencies
@@ -21,18 +88,8 @@ npm install
 
 # 2. Tạo file .env từ file mẫu
 copy .env.example .env
-```
 
-Mở `.env` và điền thông tin nguồn API của bạn:
-
-```env
-VITE_MOVIE_API_BASE_URL=https://api.example.com
-VITE_MOVIE_IMG_CDN=https://cdn.example.com
-```
-
-Chạy local:
-
-```bash
+# 3. Điền VITE_MOVIE_API_BASE_URL và VITE_MOVIE_IMG_CDN vào .env rồi chạy:
 npm run dev
 ```
 
@@ -55,14 +112,16 @@ npm run preview
 
 ## 3. Biến môi trường
 
-| Biến | Nơi cấu hình | Mô tả |
-|---|---|---|
-| `VITE_MOVIE_API_BASE_URL` | `.env` (local) / GitHub Secrets (CI/CD) | Base URL của Movie API nguồn |
-| `VITE_MOVIE_IMG_CDN` | `.env` (local) / GitHub Secrets (CI/CD) | Domain CDN chứa ảnh poster/thumbnail |
+| Biến | Bắt buộc | Nơi cấu hình | Mô tả |
+|---|---|---|---|
+| `VITE_MOVIE_API_BASE_URL` | Có | `.env` (local / Docker) / GitHub Secrets (CI/CD) | Base URL của Movie API nguồn |
+| `VITE_MOVIE_IMG_CDN` | Có | `.env` (local / Docker) / GitHub Secrets (CI/CD) | Domain CDN chứa ảnh poster/thumbnail |
+| `APP_PORT` | Không (mặc định `8080`) | `.env` / Shell env | Cổng host ánh xạ cho service `web` trong Docker Compose |
+| `DEV_PORT` | Không (mặc định `5173`) | `.env` / Shell env | Cổng host ánh xạ cho service `web-dev` trong Docker Compose |
 
 > **Lưu ý bảo mật**:
-> - File `.env` đã nằm trong `.gitignore`, tuyệt đối không dùng `git add -f .env`.
-> - Trên GitHub, cấu hình 2 biến trên tại **Settings → Secrets and variables → Actions → Repository secrets**.
+> - File `.env` đã nằm trong `.gitignore` và `.dockerignore`, tuyệt đối không dùng `git add -f .env`.
+> - Trên GitHub, cấu hình `VITE_MOVIE_API_BASE_URL` và `VITE_MOVIE_IMG_CDN` tại **Settings → Secrets and variables → Actions → Repository secrets**.
 > - Với ứng dụng SPA thuần Frontend, trình duyệt vẫn gửi request trực tiếp từ máy người dùng; nếu muốn ẩn nguồn API khỏi cả tab Network trên trình duyệt người dùng cuối, hãy đặt thêm một lớp **Reverse Proxy / BFF** (Cloudflare Worker, Vercel Edge Function, Nginx hoặc Spring Boot) đứng giữa.
 
 ---
@@ -89,20 +148,31 @@ vibe-movies/
 │   ├── ci.yml                   # CI: typecheck, audit, build artifact
 │   ├── deploy-pages.yml         # CD: build & deploy GitHub Pages bằng Secrets
 │   └── api-health.yml           # Health check định kỳ theo Secret cấu hình
+├── docker/
+│   ├── nginx.conf               # Cấu hình Nginx production (gzip, cache, SPA fallback, /healthz)
+│   └── 40-env-config.sh         # Entrypoint tiêm biến môi trường runtime vào /tmp/env-config.js
+├── public/
+│   └── env-config.js            # Cấu hình runtime mặc định (local / GitHub Pages)
+├── Dockerfile                   # Multi-stage build (dev + builder + nginx non-root production)
+├── docker-compose.yml           # Chạy ngay bằng Docker (web production + profile dev hot-reload)
+├── .dockerignore                # Loại trừ node_modules, .git, .env khỏi build context
+├── .gitattributes               # Chuẩn hóa line-ending LF cho shell script & Dockerfile
 ├── .env.example                 # Mẫu biến môi trường (commit lên Git)
-├── .env                         # Cấu hình thật chạy local (bị .gitignore chặn)
+├── .env                         # Cấu hình thật chạy local/Docker (bị .gitignore chặn)
 ├── .gitignore                   # Bỏ qua .env, node_modules, dist, *.tsbuildinfo
-├── index.html                   # Entry HTML
+├── index.html                   # Entry HTML (nạp env-config.js trước ứng dụng)
 ├── vite.config.ts               # Cấu hình Vite + tách chunk tối ưu
 ├── package.json                 # Dependencies & scripts
-├── read.md                      # Tài liệu hướng dẫn chi tiết
+├── README.md                    # Giới thiệu nhanh cho trang chủ GitHub
+├── read.md                      # Tài liệu hướng dẫn chi tiết dự án
 └── src/
     ├── main.tsx                 # Điểm khởi chạy React
     ├── App.tsx                  # Định tuyến (HashRouter + React.lazy)
+    ├── vite-env.d.ts            # Khai báo kiểu cho import.meta.env & window.__APP_CONFIG__
     ├── types/
     │   └── movie.ts             # TypeScript interfaces chuẩn hóa
     ├── api/
-    │   ├── httpClient.ts        # Fetch client: timeout, retry backoff, LRU cache, deduplication
+    │   ├── httpClient.ts        # Fetch client: runtime/build env, timeout, retry backoff, LRU cache
     │   └── movieApi.ts          # SDK đầy đủ các hàm gọi API + prefetch
     ├── hooks/
     │   ├── useTaxonomy.ts       # Tải & cache Thể loại / Quốc gia (sessionStorage 30 phút)

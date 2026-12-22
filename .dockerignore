@@ -1,0 +1,28 @@
+# Git & IDE
+.git
+.gitignore
+.github
+.idea
+.vscode
+
+# Dependencies & Build artifacts
+node_modules
+dist
+dist-ssr
+*.tsbuildinfo
+
+# Local env & secrets (never bake secrets into Docker image layers)
+.env
+.env.*
+!.env.example
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Docs & Compose files
+README.md
+read.md
+docker-compose*.yml

@@ -7,12 +7,18 @@
  * - Timeout rõ ràng + Exponential Backoff Retry kèm Jitter cho lỗi 5xx / mạng
  */
 
+const runtimeConfig = typeof window !== 'undefined' ? window.__APP_CONFIG__ : undefined;
+
 export const MOVIE_API_BASE_URL = (
-  import.meta.env.VITE_MOVIE_API_BASE_URL || ''
+  runtimeConfig?.VITE_MOVIE_API_BASE_URL ||
+  import.meta.env.VITE_MOVIE_API_BASE_URL ||
+  ''
 ).replace(/\/+$/, '');
 
 export const MOVIE_IMG_CDN = (
-  import.meta.env.VITE_MOVIE_IMG_CDN || ''
+  runtimeConfig?.VITE_MOVIE_IMG_CDN ||
+  import.meta.env.VITE_MOVIE_IMG_CDN ||
+  ''
 ).replace(/\/+$/, '');
 
 export class ApiError extends Error {
