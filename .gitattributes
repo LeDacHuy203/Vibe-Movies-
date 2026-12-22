@@ -2,3 +2,6 @@
 *.sh text eol=lf
 Dockerfile text eol=lf
 docker/*.conf text eol=lf
+
+# Giữ chuẩn CRLF cho file Batch trên Windows để cmd.exe parse UTF-8 ổn định
+*.bat text eol=crlf

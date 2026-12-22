@@ -13,6 +13,22 @@ Nếu máy tính chưa cài Node.js, npm hay bất kỳ môi trường lập tr�
 - **Windows / macOS**: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (đã tích hợp sẵn `docker compose`).
 - **Linux**: Docker Engine + Docker Compose plugin v2.
 
+### Cách nhanh nhất: Chạy 1 chạm bằng file khởi chạy (Không cần mở IDE hay gõ lệnh)
+
+- **Windows**: Chỉ cần **bấm đúp chuột vào file [`start.bat`](./start.bat)** ngay trong thư mục dự án.
+- **macOS / Linux**: Chạy `./start.sh` (lần đầu cấp quyền: `chmod +x start.sh stop.sh`).
+
+File khởi chạy sẽ tự động thực hiện toàn bộ quy trình:
+1. **Kiểm tra Docker Desktop**: In rõ thông báo máy đã cài Docker Desktop hay chưa. Nếu chưa có, tự động đề xuất tải/cài qua `winget` (Windows) hoặc mở trang tải chính thức của Docker Desktop.
+2. **Tự động bật Docker Desktop**: Nếu đã cài nhưng chưa bật, tự mở Docker Desktop và chờ cho đến khi Docker Engine sẵn sàng.
+3. **Kiểm tra `.env`**: Nếu chưa có `.env`, tự sao chép từ `.env.example` và mở sẵn để bạn điền domain API / CDN.
+4. **Build & khởi chạy**: Tự chạy `docker compose up -d --build`, kiểm tra `/healthz` và tự mở trình duyệt tại `http://localhost:8080`.
+5. **Dừng ứng dụng**: Bấm đúp [`stop.bat`](./stop.bat) (Windows) hoặc chạy `./stop.sh` (macOS/Linux).
+
+---
+
+### Cách thủ công bằng dòng lệnh (Docker CLI)
+
 ### Bước 1: Tạo file `.env` từ file mẫu
 
 ```bash
@@ -155,6 +171,10 @@ vibe-movies/
 │   └── env-config.js            # Cấu hình runtime mặc định (local / GitHub Pages)
 ├── Dockerfile                   # Multi-stage build (dev + builder + nginx non-root production)
 ├── docker-compose.yml           # Chạy ngay bằng Docker (web production + profile dev hot-reload)
+├── start.bat                    # Khởi chạy 1 chạm trên Windows (tự kiểm tra & bật Docker Desktop)
+├── stop.bat                     # Dừng ứng dụng 1 chạm trên Windows
+├── start.sh                     # Khởi chạy 1 chạm trên macOS / Linux
+├── stop.sh                      # Dừng ứng dụng 1 chạm trên macOS / Linux
 ├── .dockerignore                # Loại trừ node_modules, .git, .env khỏi build context
 ├── .gitattributes               # Chuẩn hóa line-ending LF cho shell script & Dockerfile
 ├── .env.example                 # Mẫu biến môi trường (commit lên Git)
