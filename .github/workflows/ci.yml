@@ -1,0 +1,53 @@
+name: CI — Typecheck, Audit & Build
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-and-build:
+    name: Verify & Build Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies (clean)
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Security dependency audit (high/critical)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+
+      - name: Build production bundle
+        env:
+          VITE_MOVIE_API_BASE_URL: ${{ secrets.VITE_MOVIE_API_BASE_URL }}
+          VITE_MOVIE_IMG_CDN: ${{ secrets.VITE_MOVIE_IMG_CDN }}
+        run: npm run build
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vibe-movies-dist
+          path: dist/
+          retention-days: 7
