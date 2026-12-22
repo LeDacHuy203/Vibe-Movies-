@@ -23,7 +23,7 @@ jobs:
 
       - name: Probe configured API endpoints
         env:
-          BASE_URL: ${{ secrets.VITE_MOVIE_API_BASE_URL }}
+          BASE_URL: ${{ secrets.VITE_MOVIE_API_BASE_URL || vars.VITE_MOVIE_API_BASE_URL }}
         run: |
           if [ -z "$BASE_URL" ]; then
             echo "Bỏ qua kiểm tra: chưa khai báo secret VITE_MOVIE_API_BASE_URL."

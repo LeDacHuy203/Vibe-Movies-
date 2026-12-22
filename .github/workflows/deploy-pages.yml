@@ -19,6 +19,7 @@ jobs:
     name: Build Static SPA
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: github-pages
 
     steps:
       - name: Checkout repository
@@ -33,20 +34,32 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Validate required API secrets
+      - name: Validate required API configuration
         env:
-          API_URL: ${{ secrets.VITE_MOVIE_API_BASE_URL }}
-          IMG_CDN: ${{ secrets.VITE_MOVIE_IMG_CDN }}
+          API_URL: ${{ secrets.VITE_MOVIE_API_BASE_URL || vars.VITE_MOVIE_API_BASE_URL }}
+          IMG_CDN: ${{ secrets.VITE_MOVIE_IMG_CDN || vars.VITE_MOVIE_IMG_CDN }}
         run: |
-          if [ -z "$API_URL" ] || [ -z "$IMG_CDN" ]; then
-            echo "::error::Thiếu GitHub Secrets VITE_MOVIE_API_BASE_URL hoặc VITE_MOVIE_IMG_CDN."
+          MISSING=0
+          if [ -z "$API_URL" ]; then
+            echo "::error::Thiếu VITE_MOVIE_API_BASE_URL (chưa có trong Repository/Environment Secrets hoặc Variables)."
+            MISSING=1
+          else
+            echo "VITE_MOVIE_API_BASE_URL: OK"
+          fi
+          if [ -z "$IMG_CDN" ]; then
+            echo "::error::Thiếu VITE_MOVIE_IMG_CDN (chưa có trong Repository/Environment Secrets hoặc Variables)."
+            MISSING=1
+          else
+            echo "VITE_MOVIE_IMG_CDN: OK"
+          fi
+          if [ "$MISSING" -ne 0 ]; then
             exit 1
           fi
 
       - name: Build production bundle
         env:
-          VITE_MOVIE_API_BASE_URL: ${{ secrets.VITE_MOVIE_API_BASE_URL }}
-          VITE_MOVIE_IMG_CDN: ${{ secrets.VITE_MOVIE_IMG_CDN }}
+          VITE_MOVIE_API_BASE_URL: ${{ secrets.VITE_MOVIE_API_BASE_URL || vars.VITE_MOVIE_API_BASE_URL }}
+          VITE_MOVIE_IMG_CDN: ${{ secrets.VITE_MOVIE_IMG_CDN || vars.VITE_MOVIE_IMG_CDN }}
         run: npx vite build --base="./"
 
       - name: Setup Pages

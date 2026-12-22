@@ -41,8 +41,8 @@ jobs:
 
       - name: Build production bundle
         env:
-          VITE_MOVIE_API_BASE_URL: ${{ secrets.VITE_MOVIE_API_BASE_URL }}
-          VITE_MOVIE_IMG_CDN: ${{ secrets.VITE_MOVIE_IMG_CDN }}
+          VITE_MOVIE_API_BASE_URL: ${{ secrets.VITE_MOVIE_API_BASE_URL || vars.VITE_MOVIE_API_BASE_URL }}
+          VITE_MOVIE_IMG_CDN: ${{ secrets.VITE_MOVIE_IMG_CDN || vars.VITE_MOVIE_IMG_CDN }}
         run: npm run build
 
       - name: Upload dist artifact
